@@ -7,6 +7,51 @@
 
 (coalton-toplevel
 
+  (derive Eq)
+  (repr :transparent)
+  (define-type Chance
+    (Chance% F32))
+
+  (derive Eq)
+  (repr :transparent)
+  (define-type Money
+    (Money% UFix))
+
+  ;; TODO: Implement this
+  (define-type DieRoll
+    (DieRoll String))
+
+  ;; TODO: Implement this
+  (define-type Effect
+    (Effect String))
+
+  (derive Eq)
+  (repr :enum)
+  (define-type ItemType
+    ConsumableType
+    WeaponType)
+
+  (define-struct Consumable
+    (name String)
+    (type ItemType)
+    (price Money)
+    (effect Effect))
+
+  (define-struct WeaponOnHit
+    (effect Effect)
+    (chance Chance))
+    
+  (define-struct Weapon
+    (name String)
+    (type ItemType)
+    (price Money)
+    (attack-bonus UFix)
+    (damage DieRoll))
+  
+  )
+
+(coalton-toplevel
+
   (declare main (Void -> Void))
   (define (main)
     (print "Hello!")))
