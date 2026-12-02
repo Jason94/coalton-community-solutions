@@ -1,9 +1,20 @@
 (cl:defpackage #:unique-fantasy-rpg
-  (:use #:coalton #:coalton-prelude)
+  (:use
+   #:coalton
+   #:coalton-prelude
+   #:parsenip
+   #:parsenip/sources
+   #:parsenip/text)
+  (:local-nicknames
+   (:f #:coalton/format))
   (:export
    #:main))
 
 (cl:in-package #:unique-fantasy-rpg)
+
+;;;
+;;; Types
+;;; 
 
 (coalton-toplevel
 
@@ -11,11 +22,6 @@
   (repr :transparent)
   (define-type Chance
     (Chance% F32))
-
-  (derive Eq)
-  (repr :transparent)
-  (define-type Money
-    (Money% UFix))
 
   ;; TODO: Implement this
   (define-type DieRoll
@@ -34,7 +40,7 @@
   (define-struct Consumable
     (name String)
     (type ItemType)
-    (price Money)
+    (price UFix)
     (effect Effect))
 
   (define-struct WeaponOnHit
@@ -44,10 +50,45 @@
   (define-struct Weapon
     (name String)
     (type ItemType)
-    (price Money)
+    (price UFix)
     (attack-bonus UFix)
     (damage DieRoll))
+
+  (define-type Item
+    (Consumable% Consumable)
+    (Weapon% Weapon))
   
+  )
+
+;;;
+;;; Parsing Data Files
+;;; 
+
+(coalton-toplevel
+  ;; TODO: Implement effect!
+  (define (parse-effect)
+    (do
+     (literal-string "Effect: " Unit)
+     (txt <- (next-line))
+     (pure (Effect txt))))
+      
+  (declare parse-consumable (Source :s :c Char => Parser :s :c :r Consumable))
+  (define parse-consumable
+    (label "Consumable"
+           (liftAn
+            Consumable
+            (label "Name"
+                   (do (literal-string "Item name: " Unit) (next-line)))
+            (label "Type"
+                   (literal-string #.(cl:format cl:nil "Type: Consumable~%") ConsumableType))
+            (label "Price"
+                   (do
+                    (literal-string "Price: " Unit)
+                    (n <- (next-ufix))
+                    (literal (#\g #\p #\Newline) Unit)
+                    (pure n)))
+            (label "Effect"
+                   (parse-effect)))))
   )
 
 (coalton-toplevel
@@ -55,3 +96,18 @@
   (declare main (Void -> Void))
   (define (main)
     (print "Hello!")))
+
+(coalton
+ (parse-source
+  (f:format f:Str "Price: 3gp~%")
+  (do
+   (literal-string "Price: " Unit)
+   (n <- (next-ufix))
+    (literal (#\g #\p #\Newline) Unit)
+    (pure n))
+  ))
+
+(coalton
+ (parse-source
+  (f:format f:Str "Item name: Potion of Minor Cure~%Type: Consumable~%Price: 3gp~%Effect: Heal(Target:Self, Amount:1d4+2)")
+  parse-consumable))
