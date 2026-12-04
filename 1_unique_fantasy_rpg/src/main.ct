@@ -23,15 +23,23 @@
   (define-type Chance
     (Chance% F32))
 
-  ;; TODO: Implement this
   (define-struct DieRoll
     (n-dice UFix)
     (n-sides UFix)
     (const Integer))
 
-  ;; TODO: Implement this
-  (define-type Effect
-    (Effect String))
+  (derive Eq)
+  (repr :enum)
+  (define-type Target
+    Self
+    Opponent)
+  
+  (derive Eq)
+  (define-type EffectApplication
+    (Heal Target DieRoll)
+    (Enhanced Target UFix)
+    (Bleed Target)
+    (Sluggish Target))
 
   (derive Eq)
   (repr :enum)
@@ -43,10 +51,10 @@
     (name String)
     (type ItemType)
     (price UFix)
-    (effect Effect))
+    (effect EffectApplication))
 
   (define-struct WeaponOnHit
-    (effect Effect)
+    (effect EffectApplication)
     (chance Chance))
     
   (define-struct Weapon
@@ -54,7 +62,8 @@
     (type ItemType)
     (price UFix)
     (attack-bonus UFix)
-    (damage DieRoll))
+    (damage DieRoll)
+    (on-hit (Optional WeaponOnHit)))
 
   (define-type Item
     (Consumable% Consumable)
@@ -76,13 +85,45 @@
      (alt (next-int)
           (pure 0))))
 
-  ;; TODO: Implement effect!
+  (declare parse-target (Source :s :c Char => Void -> Parser :s :c :r Target))
+  (define (parse-target)
+    (do
+     (literal-string "Target:" Unit)
+     (switch-string
+      (("Self" Self)
+       ("Opponent" Opponent)))))
+  )
+
+(coalton-toplevel
+  
   (define (parse-effect)
     (do
-     (literal-string "Effect: " Unit)
-     (txt <- (next-line))
-     (pure (Effect txt))))
+     (eff <-
+       (switch-string
+        (("Heal("
+          (liftAn Heal
+                  (parse-target)
+                  (do
+                   (literal-string ", Amount:" Unit)
+                   (parse-die-roll))))
+         ("Enhanced("
+          (liftAn Enhanced
+                  (parse-target)
+                  (do
+                   (literal-string ", Duration:" Unit)
+                   (next-ufix))))
+         ("Bleed("
+          (map Bleed
+               (parse-target)))
+         ("Sluggish("
+          (map Sluggish
+               (parse-target))))))
+     (next-token #\))
+     (pure eff)))
+  )
+     
 
+(coalton-toplevel
   (define (item-name)
     (label "Name"
            (do (literal-string "Item name: " Unit) (next-line))))
@@ -93,8 +134,9 @@
             (literal-string "Price: " Unit)
             (n <- (next-ufix))
             (literal (#\g #\p #\Newline) Unit)
-            (pure n))))
-      
+            (pure n)))))
+
+(coalton-toplevel
   (declare parse-consumable (Source :s :c Char => Parser :s :c :r Consumable))
   (define parse-consumable
     (label "Consumable"
@@ -106,7 +148,9 @@
             (item-price)
             (label "Effect"
                    (parse-effect)))))
+  )
 
+(coalton-toplevel
   (declare parse-weapon (Source :s :c Char => Parser :s :c :r Weapon))
   (define parse-weapon
     (label "Weapon"
@@ -118,7 +162,7 @@
             (item-price)
             (label "Attack Bonus: "
                    (do
-                    (bon <- (alt (next-int) (pure 0)))
+                    (bon <- (alt (next-ufix) (pure 0)))
                     (next-token #\Newline)
                     (pure bon)))
             (label "Damage"
@@ -136,17 +180,7 @@
   (define (main)
     (print "Hello!")))
 
-(coalton
- (parse-source
-  (f:format f:Str "Price: 3gp~%")
-  (do
-   (literal-string "Price: " Unit)
-   (n <- (next-ufix))
-    (literal (#\g #\p #\Newline) Unit)
-    (pure n))
-  ))
-
-(coalton
- (parse-source
-  (f:format f:Str "Item name: Potion of Minor Cure~%Type: Consumable~%Price: 3gp~%Effect: Heal(Target:Self, Amount:1d4+2)")
-  parse-consumable))
+;; (coalton
+;;  (parse-source
+;;   (f:format f:Str "Item name: Potion of Minor Cure~%Type: Consumable~%Price: 3gp~%Effect: Heal(Target:Self, Amount:1d4+2)")
+;;   parse-consumable))
