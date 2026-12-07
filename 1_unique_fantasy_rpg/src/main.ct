@@ -1,4 +1,4 @@
-(cl:defpackage #:unique-fantasy-rpg
+(cl:defpackage #:1_rpg
   (:use
    #:coalton
    #:coalton-prelude
@@ -8,9 +8,31 @@
   (:local-nicknames
    (:f #:coalton/format))
   (:export
+   #:DieRoll
+   #:Target
+   #:Self
+   #:Opponent
+   #:EffectApplication
+   #:Heal
+   #:Enhanced
+   #:Bleed
+   #:Sluggish
+   #:ItemType
+   #:ConsumableType
+   #:WeaponType
+   #:Consumable
+   #:WeaponOnHit
+   #:Weapon
+   #:Item
+   #:Consumable%
+   #:Weapon%
+
+   #:parse-consumable
+   #:parse-weapon
+   
    #:main))
 
-(cl:in-package #:unique-fantasy-rpg)
+(cl:in-package #:1_rpg)
 
 ;;;
 ;;; Types
@@ -19,10 +41,6 @@
 (coalton-toplevel
 
   (derive Eq)
-  (repr :transparent)
-  (define-type Chance
-    (Chance% F32))
-
   (define-struct DieRoll
     (n-dice UFix)
     (n-sides UFix)
@@ -47,16 +65,19 @@
     ConsumableType
     WeaponType)
 
+  (derive Eq)
   (define-struct Consumable
     (name String)
     (type ItemType)
     (price UFix)
     (effect EffectApplication))
 
+  (derive Eq)
   (define-struct WeaponOnHit
     (effect EffectApplication)
-    (chance Chance))
+    (chance F64))
     
+  (derive Eq)
   (define-struct Weapon
     (name String)
     (type ItemType)
@@ -65,10 +86,10 @@
     (damage DieRoll)
     (on-hit (Optional WeaponOnHit)))
 
+  (derive Eq)
   (define-type Item
     (Consumable% Consumable)
     (Weapon% Weapon))
-  
   )
 
 ;;;
@@ -96,10 +117,11 @@
 
 (coalton-toplevel
   
+  (declare parse-effect (Source :s :c Char => Void -> Parser :s :c :r EffectApplication))
   (define (parse-effect)
     (do
      (eff <-
-       (switch-string
+       (switchM-string
         (("Heal("
           (liftAn Heal
                   (parse-target)
@@ -121,7 +143,6 @@
      (next-token #\))
      (pure eff)))
   )
-     
 
 (coalton-toplevel
   (define (item-name)
@@ -147,7 +168,8 @@
                    (literal-string #.(cl:format cl:nil "Type: Consumable~%") ConsumableType))
             (item-price)
             (label "Effect"
-                   (parse-effect)))))
+                   (do (literal-string "Effect: " Unit)
+                       (parse-effect))))))
   )
 
 (coalton-toplevel
@@ -162,16 +184,25 @@
             (item-price)
             (label "Attack Bonus: "
                    (do
+                    (literal-string "Attack Bonus: " Unit)
                     (bon <- (alt (next-ufix) (pure 0)))
                     (next-token #\Newline)
                     (pure bon)))
             (label "Damage"
                    (do
                     (literal-string "Damage: " Unit)
-                    (roll <- (parse-die-roll))
-                    (next-token #\Newline)
-                    (pure roll)))
-            (pure None))))
+                    (parse-die-roll)))
+            (label "Weapon Effect"
+                   (alt
+                    (do
+                     (next-token #\Newline)
+                     (literal-string "On Hit: " Unit)
+                     (eff <- (label "Effect" (parse-effect)))
+                     (next-token #\Newline)
+                     (literal-string "On Hit Chance: " Unit)
+                     (p <- (label "Chance" (next-decimal)))
+                     (pure (Some (WeaponOnHit eff p))))
+                    (pure None))))))
   )
 
 (coalton-toplevel
@@ -180,7 +211,3 @@
   (define (main)
     (print "Hello!")))
 
-;; (coalton
-;;  (parse-source
-;;   (f:format f:Str "Item name: Potion of Minor Cure~%Type: Consumable~%Price: 3gp~%Effect: Heal(Target:Self, Amount:1d4+2)")
-;;   parse-consumable))

@@ -1,0 +1,17 @@
+(defpackage #:unique-fantasy-rpg/tests
+  (:use #:coalton #:coalton-prelude #:coalton-testing)
+  (:export #:run-tests))
+(in-package #:unique-fantasy-rpg/tests)
+
+(named-readtables:in-readtable coalton:coalton)
+
+(fiasco:define-test-package #:unique-fantasy-rpg/fiasco-test-package)
+
+(coalton-fiasco-init #:unique-fantasy-rpg/fiasco-test-package)
+
+(cl:defun run-tests ()
+  (fiasco:run-package-tests
+   :packages '(
+               #:1_rpg/tests/load-fiasco
+               )
+   :interactive cl:t))

@@ -1,0 +1,68 @@
+(defpackage :1_rpg/tests/load
+  (:use #:coalton #:coalton-prelude #:coalton-testing
+   #:parsenip
+   #:1_rpg
+   )
+  (:local-nicknames
+   (:f #:coalton/format))
+  )
+(in-package :1_rpg/tests/load)
+
+(named-readtables:in-readtable coalton:coalton)
+
+(fiasco:define-test-package #:1_rpg/tests/load-fiasco)
+(coalton-fiasco-init #:1_rpg/tests/load-fiasco)
+
+(define-test test-parse-consumable ()
+  (let result =
+     (the (ParseResult UFix Consumable)
+          (parse-source
+           "Item name: Potion of Minor Cure
+Type: Consumable
+Price: 3gp
+Effect: Heal(Target:Self, Amount:1d4+2)"
+           parse-consumable)))
+  (is (== (as-optional result)
+          (Some (Consumable "Potion of Minor Cure"
+                            ConsumableType
+                            3
+                            (Heal Self (DieRoll 1 4 2)))))))
+
+(define-test test-parse-weapon-no-effect ()
+  (let result =
+     (the (ParseResult UFix Weapon)
+          (parse-source
+           "Item name: Sword
+Type: Weapon
+Price: 6gp
+Attack Bonus: 1
+Damage: 1d6"
+           parse-weapon)))
+  (is (== (as-optional result)
+          (Some (Weapon "Sword"
+                        WeaponType
+                        6
+                        1
+                        (DieRoll 1 6 0)
+                        None)))))
+
+(define-test test-parse-weapon-effect ()
+  (let result =
+     (the (ParseResult UFix Weapon)
+          (parse-source
+           "Item name: Dagger
+Type: Weapon
+Price: 3gp
+Attack Bonus: 0
+Damage: 1d4-1
+On Hit: Bleed(Target:Opponent)
+On Hit Chance: 0.25
+"
+           parse-weapon)))
+  (is (== (as-optional result)
+          (Some (Weapon "Dagger"
+                        WeaponType
+                        3
+                        0
+                        (DieRoll 1 4 -1)
+                        (Some (WeaponOnHit (Bleed Opponent) 0.25d0)))))))
