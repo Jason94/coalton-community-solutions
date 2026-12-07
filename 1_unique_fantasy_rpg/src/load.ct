@@ -7,9 +7,8 @@
    #:parsenip/text
    #:1_rpg/types)
   (:export
-   #:parse-consumable
-   #:parse-weapon
    #:parse-item
+   #:parse-items
    ))
 
 (cl:in-package #:1_rpg/load)
@@ -124,7 +123,17 @@
   )
 
 (coalton-toplevel
-  (declare parse-item (Source :s :c Char => Parser :s :c Item))
-  (define parse-item
+  (inline)
+  (declare parse-item (Source :s :c Char => Void -> Parser :s :c Item))
+  (define (parse-item)
     (alt (map Consumable% parse-consumable)
-         (map Weapon% parse-weapon))))
+         (map Weapon% parse-weapon)))
+
+  (declare parse-items (Source :s :c Char => Void -> Parser :s :c (List Item)))
+  (define (parse-items)
+    (many
+     (do
+      (item <- (parse-item))
+      (maybe (next-token #\Newline))
+      (maybe (next-token #\Newline))
+      (pure item)))))
