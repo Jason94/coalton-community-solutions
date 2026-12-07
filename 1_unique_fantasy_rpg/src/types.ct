@@ -1,0 +1,82 @@
+(cl:defpackage #:1_rpg/types
+  (:use
+   #:coalton
+   #:coalton-prelude
+   )
+  (:export
+   #:DieRoll
+   #:Target
+   #:Self
+   #:Opponent
+   #:EffectApplication
+   #:Heal
+   #:Enhanced
+   #:Bleed
+   #:Sluggish
+   #:ItemType
+   #:ConsumableType
+   #:WeaponType
+   #:Consumable
+   #:WeaponOnHit
+   #:Weapon
+   #:Item
+   #:Consumable%
+   #:Weapon%
+   ))
+
+(cl:in-package #:1_rpg/types)
+
+(coalton-toplevel
+
+  (derive Eq)
+  (define-struct DieRoll
+    (n-dice UFix)
+    (n-sides UFix)
+    (const Integer))
+
+  (derive Eq)
+  (repr :enum)
+  (define-type Target
+    Self
+    Opponent)
+  
+  (derive Eq)
+  (define-type EffectApplication
+    (Heal Target DieRoll)
+    (Enhanced Target UFix)
+    (Bleed Target)
+    (Sluggish Target))
+
+  (derive Eq)
+  (repr :enum)
+  (define-type ItemType
+    ConsumableType
+    WeaponType)
+
+  (derive Eq)
+  (define-struct Consumable
+    (name String)
+    (type ItemType)
+    (price UFix)
+    (effect EffectApplication))
+
+  (derive Eq)
+  (define-struct WeaponOnHit
+    (effect EffectApplication)
+    (chance F64))
+    
+  (derive Eq)
+  (define-struct Weapon
+    (name String)
+    (type ItemType)
+    (price UFix)
+    (attack-bonus UFix)
+    (damage DieRoll)
+    (on-hit (Optional WeaponOnHit)))
+
+  (derive Eq)
+  (define-type Item
+    (Consumable% Consumable)
+    (Weapon% Weapon))
+  )
+

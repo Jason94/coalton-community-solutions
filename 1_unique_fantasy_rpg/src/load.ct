@@ -1,0 +1,130 @@
+(cl:defpackage #:1_rpg/load
+  (:use
+   #:coalton
+   #:coalton-prelude
+   #:parsenip
+   #:parsenip/sources
+   #:parsenip/text
+   #:1_rpg/types)
+  (:export
+   #:parse-consumable
+   #:parse-weapon
+   #:parse-item
+   ))
+
+(cl:in-package #:1_rpg/load)
+
+(coalton-toplevel
+  (define (parse-die-roll)
+    (liftAn
+     DieRoll
+     (next-ufix)
+     (do (next-token #\d)
+         (next-ufix))
+     (alt (next-int)
+          (pure 0))))
+
+  (declare parse-target (Source :s :c Char => Void -> Parser :s :c :r Target))
+  (define (parse-target)
+    (do
+     (literal-string "Target:" Unit)
+     (switch-string
+      (("Self" Self)
+       ("Opponent" Opponent)))))
+  )
+
+(coalton-toplevel
+  
+  (declare parse-effect (Source :s :c Char => Void -> Parser :s :c :r EffectApplication))
+  (define (parse-effect)
+    (do
+     (eff <-
+       (switchM-string
+        (("Heal("
+          (liftAn Heal
+                  (parse-target)
+                  (do
+                   (literal-string ", Amount:" Unit)
+                   (parse-die-roll))))
+         ("Enhanced("
+          (liftAn Enhanced
+                  (parse-target)
+                  (do
+                   (literal-string ", Duration:" Unit)
+                   (next-ufix))))
+         ("Bleed("
+          (map Bleed
+               (parse-target)))
+         ("Sluggish("
+          (map Sluggish
+               (parse-target))))))
+     (next-token #\))
+     (pure eff)))
+  )
+
+(coalton-toplevel
+  (define (item-name)
+    (label "Name"
+           (do (literal-string "Item name: " Unit) (next-line))))
+
+  (define (item-price)
+    (label "Price"
+           (do
+            (literal-string "Price: " Unit)
+            (n <- (next-ufix))
+            (literal (#\g #\p #\Newline) Unit)
+            (pure n)))))
+
+(coalton-toplevel
+  (declare parse-consumable (Source :s :c Char => Parser :s :c :r Consumable))
+  (define parse-consumable
+    (label "Consumable"
+           (liftAn
+            Consumable
+            (item-name)
+            (label "Type"
+                   (literal-string #.(cl:format cl:nil "Type: Consumable~%") ConsumableType))
+            (item-price)
+            (label "Effect"
+                   (do (literal-string "Effect: " Unit)
+                       (parse-effect))))))
+  )
+
+(coalton-toplevel
+  (declare parse-weapon (Source :s :c Char => Parser :s :c :r Weapon))
+  (define parse-weapon
+    (label "Weapon"
+           (liftAn
+            Weapon
+            (item-name)
+            (label "Type"
+                   (literal-string #.(cl:format cl:nil "Type: Weapon~%") WeaponType))
+            (item-price)
+            (label "Attack Bonus: "
+                   (do
+                    (literal-string "Attack Bonus: " Unit)
+                    (bon <- (alt (next-ufix) (pure 0)))
+                    (next-token #\Newline)
+                    (pure bon)))
+            (label "Damage"
+                   (do
+                    (literal-string "Damage: " Unit)
+                    (parse-die-roll)))
+            (label "Weapon Effect"
+                   (alt
+                    (do
+                     (next-token #\Newline)
+                     (literal-string "On Hit: " Unit)
+                     (eff <- (label "Effect" (parse-effect)))
+                     (next-token #\Newline)
+                     (literal-string "On Hit Chance: " Unit)
+                     (p <- (label "Chance" (next-decimal)))
+                     (pure (Some (WeaponOnHit eff p))))
+                    (pure None))))))
+  )
+
+(coalton-toplevel
+  (declare parse-item (Source :s :c Char => Parser :s :c :r Item))
+  (define parse-item
+    (alt (map Consumable% parse-consumable)
+         (map Weapon% parse-weapon))))

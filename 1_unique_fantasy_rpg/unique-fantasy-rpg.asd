@@ -5,7 +5,9 @@
   :serial t
   :components
   (
-    (:ct-file "main")
+   (:ct-file "types")
+   (:ct-file "load")
+   (:ct-file "main")
   )
   :in-order-to ((test-op (test-op "unique-fantasy-rpg/tests")))
 )
