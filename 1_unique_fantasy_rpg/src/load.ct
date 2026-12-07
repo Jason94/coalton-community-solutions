@@ -24,7 +24,7 @@
      (alt (next-int)
           (pure 0))))
 
-  (declare parse-target (Source :s :c Char => Void -> Parser :s :c :r Target))
+  (declare parse-target (Source :s :c Char => Void -> Parser :s :c Target))
   (define (parse-target)
     (do
      (literal-string "Target:" Unit)
@@ -35,7 +35,7 @@
 
 (coalton-toplevel
   
-  (declare parse-effect (Source :s :c Char => Void -> Parser :s :c :r EffectApplication))
+  (declare parse-effect (Source :s :c Char => Void -> Parser :s :c EffectApplication))
   (define (parse-effect)
     (do
      (eff <-
@@ -76,7 +76,7 @@
             (pure n)))))
 
 (coalton-toplevel
-  (declare parse-consumable (Source :s :c Char => Parser :s :c :r Consumable))
+  (declare parse-consumable (Source :s :c Char => Parser :s :c Consumable))
   (define parse-consumable
     (label "Consumable"
            (liftAn
@@ -91,7 +91,7 @@
   )
 
 (coalton-toplevel
-  (declare parse-weapon (Source :s :c Char => Parser :s :c :r Weapon))
+  (declare parse-weapon (Source :s :c Char => Parser :s :c Weapon))
   (define parse-weapon
     (label "Weapon"
            (liftAn
@@ -124,7 +124,7 @@
   )
 
 (coalton-toplevel
-  (declare parse-item (Source :s :c Char => Parser :s :c :r Item))
+  (declare parse-item (Source :s :c Char => Parser :s :c Item))
   (define parse-item
     (alt (map Consumable% parse-consumable)
          (map Weapon% parse-weapon))))
